@@ -32,6 +32,7 @@
 		
 	$(function(){
 		
+		
 		// 재료 수량은 숫자와 소수점만 입력 가능
 	    $(document).on("input", "input[name='quantity']", function() {
 
@@ -392,6 +393,12 @@
 	        $title.val('').focus();
 	        return false;
 	    }
+	    
+	    if($title.val().length > 100) {
+	    	alert('레시피 제목은 100자 이하로 해주세요!');
+	    	$title.focus();
+	        return false;
+	    }
 
 	    // 2. 레시피 소개
 	    const $intro = $('#recipe-intro');
@@ -399,6 +406,12 @@
 	    if (!$intro.val().trim()) {
 	        alert('레시피 소개를 입력해주세요!');
 	        $intro.val('').focus();
+	        return false;
+	    }
+	    
+	    if($intro.val().length > 500) {
+	    	alert('레시피 소개는 500자 이하로 해주세요!');
+	    	$intro.focus();
 	        return false;
 	    }
 
@@ -445,6 +458,12 @@
 	            $bundleName.val('').focus();
 	            return false;
 	        }
+	        
+	        if($bundleName.val().length > 20) {
+		    	alert('재료 꾸러미명은 20자 이하로 해주세요!');
+		    	$bundleName.focus();
+		        return false;
+		    }
 
 	        const $rows = $bundle.find('.ingredient-row');
 
@@ -460,24 +479,51 @@
 	            const $name = $row.find('[name="ingredient_name"]');
 	            const $quantity = $row.find('[name="quantity"]');
 	            const $unit = $row.find('[name="unit"]');
+	            const $ing_note = $row.find('[name="ing_note"]');
 
 	            if (!$name.val().trim()) {
 	                alert('음식명을 입력해주세요!');
 	                $name.val('').focus();
 	                return false;
 	            }
+	            
+	            if($name.val().length > 20) {
+			    	alert('음식명은 20자 이하로 해주세요!');
+			    	$name.focus();
+			        return false;
+			    }
 
 	            if (!$quantity.val().trim()) {
 	                alert('수량을 입력해주세요!');
 	                $quantity.val('').focus();
 	                return false;
 	            }
+	            
+	            if($name.val().length > 20) {
+			    	alert('음식명은 20자 이하로 해주세요!');
+			    	$name.focus();
+			        return false;
+			    }
 
 	            if (!$unit.val().trim()) {
 	                alert('단위를 입력해주세요!');
 	                $unit.val('').focus();
 	                return false;
 	            }
+	            
+	            if($unit.val().length > 10) {
+			    	alert('단위는 10자 이하로 해주세요!');
+			    	$unit.focus();
+			        return false;
+			    }
+	            
+	            if($ing_note.val().length > 20) {
+			    	alert('비고는 20자 이하로 해주세요!');
+			    	$ing_note.focus();
+			        return false;
+			    }
+	            
+	            
 	        }
 	    }
 
@@ -501,6 +547,12 @@
 	            $desc.val('').focus();
 	            return false;
 	        }
+	        
+	        if($desc.val().length > 500) {
+		    	alert('요리 설명은 500자 이하로 해주세요!');
+		    	$desc.focus();
+		        return false;
+		    }
 
 	        if (!photoInput || !photoInput.files.length) {
 	            alert('요리 순서 사진을 등록해주세요!');
@@ -519,6 +571,15 @@
 	        return false;
 	    }
 
+	    // 8. 요리팁 주의사항 유효성검사
+	    const $tip_caution = $('textarea[name="tip_caution"]');
+	    
+	    if($tip_caution.val().length > 50) {
+	    	alert('요리팁 및 주의사항 은 50자 이하로 해주세요!');
+	    	$tip_caution.focus();
+	        return false;
+	    }
+	    
 	    return true;
 	}
 	
@@ -540,6 +601,7 @@
 
 	    $('#paid_check').val(paidCheck);
 
+	    
 	    // =========================================
 	    // 1. 임시저장 (num == 1)
 	    // =========================================
@@ -618,6 +680,8 @@
 
 	        beforeSend: function(xhr) {
 	            xhr.setRequestHeader(header, token);
+	            
+	            $('.right-actions').hide();
 	        },
 
 	        success: function(json) {
@@ -636,6 +700,8 @@
 	            }
 	            else {
 
+	            	$('.right-actions').show();
+	            	
 	                if (num == 1) {
 	                    alert('임시저장에 실패했습니다.');
 	                }
@@ -647,6 +713,8 @@
 
 	        error: function(request, status, error) {
 
+	        	$('.right-actions').show();
+	        	
 	            console.log("HTTP 상태 코드 : " + request.status);
 	            console.log("응답 내용 : " + request.responseText);
 	            console.log("상태 : " + status);

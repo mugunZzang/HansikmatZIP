@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -87,11 +88,22 @@ public class RecipeController {
                 : Arrays.asList(values);
     }
 
+    @GetMapping("recipeEdit")
+    public String recipeEdit(@RequestParam Long recipeseq, Model model) {
+
+    //    RecipeDTO recipeDto = service.getRecipe(recipeseq);
+
+    //    model.addAttribute("recipeDto", recipeDto);
+
+        return "km/recipe/recipeRegister";
+    }
 
     // 레시피 등록 페이지
     @GetMapping("recipeRegister")
-    public String recipeRegister() {
+    public String recipeRegister(Model model) {
 
+    	model.addAttribute("recipeDto", new RecipeDTO());
+    	
         return "km/recipe/recipeRegister";
     }
 
