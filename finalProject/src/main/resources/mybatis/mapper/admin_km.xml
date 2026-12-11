@@ -92,7 +92,7 @@
 	
 	<insert id="insertnotice" parameterType="HashMap">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 승인되었습니다.', #{recipeseq})
+		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 승인되었습니다.', #{recipeseq})
 	</insert>
 	
 	<update id="recipeRejectReveal" parameterType="HashMap">
@@ -107,7 +107,7 @@
 	
 	<insert id="insertRejectnotice">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 반려되었습니다. 반려 사유 : ' || #{rejectReason}, #{recipeseq})
+		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 반려되었습니다.' || CHR(10) || '사유 : ' || #{rejectReason}, #{recipeseq})
 	</insert>
 	
 	<resultMap type="HashMap" id="categorymap">
@@ -188,11 +188,11 @@
 	
 	<insert id="chefNotice" parameterType="String">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents)
-		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), '쉐프가 되셨습니다.')
+		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), '쉐프로 선정되었습니다. 축하드립니다!')
 	</insert>
 	
 	<update id="updateRejectReveal" parameterType="HashMap">
-		update tbl_chef_apply_list set approval_status = '반려', rejection_reason = '사유 : ' ||#{rejectReason}, processed_date = sysdate
+		update tbl_chef_apply_list set approval_status = '반려', rejection_reason = '아쉽게도, 쉐프로 선정되지 않으셨습니다.' || CHR(10) || '사유: ' ||#{rejectReason}, processed_date = sysdate
 		where fk_userseq = to_number(#{fk_userseq})
 	</update>
 	

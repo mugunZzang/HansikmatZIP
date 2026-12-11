@@ -113,7 +113,7 @@ public class RecipeController {
     	
          RecipeDTO recipeDto = service.getRecipe(recipeseq);
         
-         long userseq = userDetails.getUserseq();
+         Integer userseq = (int) userDetails.getUserseq();
     
          if(recipeDto != null && !recipeDto.getFk_userseq().equals(userseq)) { // 다른 사람의 게시글인 경우
              String message = "다른 사용자의 레피시는 수정이 불가합니다.";
