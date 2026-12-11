@@ -301,7 +301,7 @@ public class RecipesController {
 	    int rootTotalCount = recipesService.getRootCommentTotalCount(recipeseq); // 페이징 블록 계산용 (원글 기준)
 	    int allCommentCount = recipesService.getAllCommentCount(recipeseq);       // 탭 숫자 표기용 (원글+답글 전체)
 	    int totalPage = (int) Math.ceil((double) rootTotalCount / size);
-
+	    
 	    Map<String, Object> result = new HashMap<>();
 	    result.put("list", list);
 	    result.put("totalCount", allCommentCount);

@@ -46,6 +46,13 @@
                           .replace(/>/g, '&gt;')
                           .replace(/"/g, '&quot;');
     } 
+	
+	// 날짜 변환기
+	function formatDateTime(dt) {
+	    if (!dt) return '';
+	    
+	    return String(dt).split('.')[0].replace('T', ' ').replace(/-/g, '.');
+	}
 
 	// =======================================================================================================================================
 	// 공용 pageBar 출력용 메소드 
@@ -219,7 +226,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <span class="badge bg-dark">작성자</span>
-                                <span class="text-muted" style="font-size: 0.75rem;">${rev.review_reply_created_at}</span>
+                                <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(rev.review_reply_created_at)}</span>
                             </div>
                             <p class="mb-0 small text-secondary">${escapeHtml(rev.review_reply_content)}</p>
                         </div>
@@ -235,7 +242,7 @@
                             <div>
                                 <div class="d-flex align-items-center gap-2 mb-1">
                                     <span class="fw-bold text-dark small">${escapeHtml(rev.nickname)}</span>
-                                    <span class="text-muted" style="font-size: 0.75rem;">${rev.review_created_at}</span>
+                                    <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(rev.review_created_at)}</span>
                                     <span class="ms-1 small">${actionBtnsHtml}</span>
                                 </div>
                                 <p class="mb-1 small">${escapeHtml(rev.review_content)}</p>
@@ -336,7 +343,7 @@
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-bold small">${escapeHtml(cmt.nickname)}</span>
-                            <span class="text-muted" style="font-size: 0.75rem;">${cmt.comment_created_at}</span>
+                            <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(cmt.comment_created_at)}</span>
                             <div class="ms-1">${actionBtnsHtml}</div>
                         </div>
                         <p class="mb-0 small text-dark comment-content-text" style="white-space: pre-line;">${escapeHtml(cmt.comment_content)}</p>
@@ -1758,16 +1765,12 @@
                                         </a>
                                         <div>
                                             <div class="d-flex align-items-center gap-2 mb-1">
-                                                <!-- <a th:href="@{''}"
-                                                   class="fw-bold text-dark text-decoration-none small"
-                                                   th:text="${rev.nickname}">닉네임</a>
-                                                <span class="text-muted" style="font-size: 0.75rem;"
-                                                      th:text="${rev.review_created_at}">0000.00.00 00:00:00</span> -->
+
                                                 <a th:href="@{''}"
 											       class="fw-bold text-dark text-decoration-none small"
 											       th:text="${rev.nickname}">닉네임</a>
 											    <span class="text-muted" style="font-size: 0.75rem;"
-											          th:text="${rev.review_created_at}">0000.00.00 00:00:00</span>
+      												th:text="${rev.review_created_at != null ? #temporals.format(rev.review_created_at, 'yyyy.MM.dd HH:mm:ss') : ''}">0000.00.00 00:00:00</span>
 											
 											    <!-- 권한에 따라 js에서 d-none을 제거할 버튼 그룹 (비로그인 시 모두 숨기기) -->
 											    <span class="review-action-btns ms-1 small"
@@ -1823,7 +1826,7 @@
                                         <div class="d-flex align-items-center gap-2 mb-1">
                                             <span class="badge bg-dark">작성자</span>
                                             <span class="text-muted" style="font-size: 0.75rem;"
-                                                  th:text="${rev.review_reply_created_at}">0000.00.00 00:00:00</span>
+      											th:text="${rev.review_reply_created_at != null ? #temporals.format(rev.review_reply_created_at, 'yyyy.MM.dd HH:mm:ss') : ''}">0000.00.00 00:00:00</span>
                                         </div>
                                         <p class="mb-0 small text-secondary" th:text="${rev.review_reply_content}">답글내용</p>
                                     </div>
@@ -1877,9 +1880,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form id="reviewWriteForm" enctype="multipart/form-data">
-               	        <!-- ★ 추가 1: 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
+               	        <!-- 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
 					    <input type="hidden" name="reviewseq" id="reviewSeqInput" value="">
-					    <!-- ★ 추가 2: 기존 이미지 삭제 여부 플래그 -->
+					    <!-- 기존 이미지 삭제 여부 플래그 -->
 					    <input type="hidden" name="deleteImage" id="deleteImageFlag" value="false">
                         <div class="modal-body">
                             <div class="text-center my-3 star-rating-input" id="modalStarGroup">
@@ -1897,7 +1900,7 @@
                             </div>
 
 
-							<!-- ★ 수정: 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
+							<!-- 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
 					        <div class="position-relative d-inline-block">
 					            <label for="reviewImageFile"
 					                   class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"
