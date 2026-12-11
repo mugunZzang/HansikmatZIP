@@ -25,7 +25,7 @@ public class AdminMainController {
 
 	private final AdminService service;
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("admin_index")   
     public String index() {
     	
@@ -34,7 +34,7 @@ public class AdminMainController {
     }// end of public String index() {}
 	
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaymembership") 
 	@ResponseBody
     public Map<String,Integer> todaymembership() {
@@ -47,7 +47,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaywriterecipe") 
 	@ResponseBody
     public Map<String,Integer> todaywriterecipe() {
@@ -60,7 +60,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaynewchef") 
 	@ResponseBody
     public Map<String,Integer> todaynewchef() {
@@ -73,7 +73,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todayqna") 
 	@ResponseBody
     public List<Map<String,Object>> todayqna() {
@@ -83,7 +83,7 @@ public class AdminMainController {
     	return mapList;
     }// end of public List<Map<String,String>> todayqna() {
 
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("endevent") 
 	@ResponseBody
     public List<Map<String,Object>> endevent() {

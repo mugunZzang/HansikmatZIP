@@ -5,9 +5,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 
+import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
@@ -93,6 +95,7 @@ public class RecipeController {
 
 
     // 레시피 등록 페이지
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("recipeRegister")
     public String recipeRegister(Model model) {
 
@@ -102,25 +105,14 @@ public class RecipeController {
     }
     
     // 레시피 수정 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("recipeEdit")
     public String recipeEdit(
             @RequestParam("recipeseq") Integer recipeseq,
-            @AuthenticationPrincipal CustomUserDetails_kth principal,
+            Authentication authentication,
             Model model) {
 
-        if (principal == null) {
-            return "redirect:/exception/noAuthentication";
-        }
-
-        Integer userseq = Math.toIntExact(principal.getUserseq());
-
         RecipeDTO recipeDto = service.getRecipe(recipeseq);
-
-        if (recipeDto == null
-                || !userseq.equals(recipeDto.getFk_userseq())) {
-
-            return "redirect:/exception/accessDeny";
-        }
 
         model.addAttribute("recipeDto", recipeDto);
 
@@ -129,6 +121,7 @@ public class RecipeController {
 
 
     // 레시피 등록
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("recipeRegister")
     @ResponseBody
     public Map<String, Integer> recipeRegister(
@@ -497,6 +490,7 @@ public class RecipeController {
     }
     
  // 레시피 수정 처리
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("recipeEdit")
     @ResponseBody
     public Map<String, Integer> recipeEdit(
