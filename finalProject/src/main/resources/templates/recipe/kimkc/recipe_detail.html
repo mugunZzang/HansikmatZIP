@@ -1535,7 +1535,7 @@
 			            <!-- 좌측 설명: 사진이 있으면 남는 공간 차지(col-md), 없으면 전체(col-12) -->
 			            <div th:class="${hasStepImg} ? 'col-12 col-md' : 'col-12'">
 			                <div class="d-flex gap-3">
-			                    <span class="step-number-badge" th:text="${step.cook_order_step}">1</span>
+			                    <span class="step-number-badge bg-primary" th:text="${step.cook_order_step}">1</span>
 			                    <div class="flex-grow-1">
 			                        <p class="mb-2 fs-6" style="line-height: 1.65;" th:text="${step.cook_description}">
 			                            조리 단계 설명

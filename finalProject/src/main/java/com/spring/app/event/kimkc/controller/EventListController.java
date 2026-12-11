@@ -138,11 +138,7 @@ public class EventListController {
 						.dDay(ChronoUnit.DAYS.between(LocalDate.now(), entity.getEventEnddate()))
 						.build() )
 				.toList();
-		//System.out.println("-------------------------------");
-		//System.out.println("누른 페이지 번호 : " + currentShowPageNo);
-		//System.out.println("선택중인 탭 : " + status);
-		//System.out.println("몇개 갖고옴? : " + eventDtoList.size());
-		eventDtoList.forEach(dto -> System.out.println(dto.toString()));
+		
 		
 		
 		model.addAttribute("eventList", eventDtoList);
