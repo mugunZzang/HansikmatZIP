@@ -138,8 +138,28 @@
 		            currentReadPage = targetPage;
 		        }
 	
+		        $("#noticeContent .accordion-button")
+		        .addClass("collapsed")
+		        .attr("aria-expanded", "false");
+		        
+			    $("#noticeContent .accordion-collapse")
+			        .removeClass("show collapsing")
+			        .css("height", "");
+		        
 		        updateNoticeCount();
 		    });
+		    
+		 	// 5. 신규 / 읽음 탭 전환 시 모든 아코디언 항목 닫기
+		    $(document).on("show.bs.tab", "#notice button[data-bs-toggle='tab']", function() {
+		        $("#noticeContent .accordion-button")
+		            .addClass("collapsed")
+		            .attr("aria-expanded", "false");
+		            
+		        $("#noticeContent .accordion-collapse")
+		            .removeClass("show collapsing")
+		            .css("height", "");
+		    });
+		    
 		});
 		
 		// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
