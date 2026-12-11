@@ -8,8 +8,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 
 <!-- 회원의 기존 프로필 사진 정보 조회 -->
-
-
 <select id="getProfile"
 parameterType="long"
 resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
@@ -23,6 +21,18 @@ WHERE userseq = #{userseq}
 FOR UPDATE
 
 
+</select>
+
+<!-- 관리자 회원 프로필 조회 -->
+<select id="getMemberProfile"
+        parameterType="long"
+        resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
+    SELECT userseq
+         , nickname
+         , profile_orgfilename
+         , profile_sysfilename
+    FROM tbl_user
+    WHERE userseq = #{userseq}
 </select>
 
 

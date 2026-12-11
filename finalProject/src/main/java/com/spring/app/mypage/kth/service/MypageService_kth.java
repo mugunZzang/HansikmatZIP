@@ -2,6 +2,8 @@ package com.spring.app.mypage.kth.service;
 
 import java.util.List;
 import java.util.Map;
+import com.spring.app.member.kth.domain.MemberDTO_kth;
+
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -57,6 +59,9 @@ public interface MypageService_kth {
 
 	// 작성한 후기 및 받은 후기 건수
 	Map<String, Object> getMyReviewCounts(long userseq);
+	
+	//회원 프로필 조회
+	MemberDTO_kth getProfile(long userseq);
 
 	
 }

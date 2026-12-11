@@ -161,5 +161,10 @@ public class MypageDAO_imple_kth implements MypageDAO_kth {
         return sqlsession.selectOne("mypage_kth.getMyReviewCounts", userseq);
     }
 
+    //관리자의 회원 프로필 조회
+    @Override
+    public MemberDTO_kth getMemberProfile(long userseq) {
+        return sqlsession.selectOne("mypage_kth.getMemberProfile", userseq);
+    }
 
 }

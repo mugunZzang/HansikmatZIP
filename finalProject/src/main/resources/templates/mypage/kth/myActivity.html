@@ -15,6 +15,8 @@
 document.addEventListener('DOMContentLoaded', function () {
     const root = document.querySelector('.mypage-activity');
     if (!root) return;
+    const adminView = /*[[${adminView == true}]]*/ false;
+    const targetUserseq = /*[[${targetUserseq}]]*/ null;
     const currentTab = /*[[${tab}]]*/ 'recipe';
     const currentActivityType = /*[[${activityType}]]*/ 'written';
     const currentStatus = /*[[${status}]]*/ 'public';
@@ -26,6 +28,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const params = new URLSearchParams({
             tab, status, sort, searchWord, activityType, currentShowPageNo: pageNo
         });
+        if (adminView) {
+            params.set('userseq', String(targetUserseq));
+        }
         location.href = location.pathname + '?' + params.toString();
     }
 
@@ -164,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <i class="fa-solid fa-magnifying-glass"></i>
             </button>
         </form>
-        <button type="button" class="mp-create" th:onclick="|location.href='@{/km/recipe/recipeRegister}'|">
+        <button type="button" class="mp-create" th:if="${adminView != true}" th:onclick="|location.href='@{/km/recipe/recipeRegister}'|">
             <i class="fa-solid fa-plus"></i> 레시피 등록
         </button>
     </div>
@@ -227,7 +232,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </span>
             </div>
             <!-- 수정 및 삭제 -->
-            <div class="mp-recipe-buttons">
+            <div class="mp-recipe-buttons" th:if="${adminView != true}">
 				<button type="button"
 				        class="mp-recipe-edit"
 				        th:onclick="|location.href='@{/km/recipe/recipeRegister(recipeseq=${recipe.RECIPESEQ})}'|"
@@ -278,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <i th:class="${tab == 'review' ? 'fa-regular fa-star' : (tab == 'comment' ? 'fa-regular fa-comment-dots' : 'fa-solid fa-bookmark')}"></i>
         </div>
         <h1 th:text="${tab == 'review' ? (activityType == 'received' ? '아직 받은 요리후기가 없어요!' : '아직 작성한 요리후기가 없어요!') : (tab == 'comment' ? (activityType == 'received' ? '아직 받은 댓글이 없어요!' : '아직 작성한 댓글이 없어요!') : '아직 스크랩한 레시피가 없어요!')}"></h1>
-        <p th:if="${activityType != 'received' or tab == 'scrap'}">새로운 활동을 시작해 보세요.</p>
+        <p th:if="${adminView != true and (activityType != 'received' or tab == 'scrap')}">새로운 활동을 시작해 보세요.</p>
     </div>
 
     <!-- 레시피가 없을 경우 -->
@@ -296,7 +301,7 @@ document.addEventListener('DOMContentLoaded', function () {
                      ? '검수대기 중인 레시피가 없어요!'
                      : '아직 등록된 레시피가 없어요!'))">
         </h1>
-        <p th:if="${searchWord == ''}">
+        <p th:if="${adminView != true and searchWord == ''}">
             나만의 레시피를 등록하고<br>
             다른 회원들과 맛있는 아이디어를 나눠보세요.
         </p>

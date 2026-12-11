@@ -60,6 +60,9 @@ public interface MypageDAO_kth {
 
 	// 작성한 후기 및 받은 후기 건수
 	Map<String, Object> getMyReviewCounts(long userseq);
+	
+	//관리자 회원 프로필 조회
+	MemberDTO_kth getMemberProfile(long userseq);
 
 
 }

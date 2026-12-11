@@ -1,627 +1,504 @@
 package com.spring.app.mypage.kth.controller;
 
 import java.util.HashMap;
-
 import java.util.List;
-
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.security.core.Authentication;
-
 import org.springframework.stereotype.Controller;
-
 import org.springframework.ui.Model;
-
 import org.springframework.web.bind.annotation.GetMapping;
-
 import org.springframework.web.bind.annotation.PostMapping;
-
 import org.springframework.web.bind.annotation.RequestParam;
-
 import org.springframework.web.bind.annotation.ResponseBody;
-
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
-
 import com.spring.app.mypage.kth.service.MypageService_kth;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
-
 public class MypageController_kth {
 
-@Autowired
+    @Autowired
+    private MypageService_kth service;
 
-private MypageService_kth service;
+    @Autowired
+    private MypageSidebar_kth mypageSidebar;
 
-@Autowired
 
-private MypageSidebar_kth mypageSidebar;
+    // 일반 회원 내 활동 조회
+    @GetMapping("/myActivity")
+    public String myActivity(
+            Authentication authentication,
+            HttpServletRequest request,
+            Model model) {
 
-// 내 활동 조회
+        // 로그인 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
-@GetMapping("/myActivity")
+            return "redirect:/login";
+        }
 
-public String myActivity(
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
 
-Authentication authentication,
+        long userseq = principal.getUserseq();
 
-HttpServletRequest request,
+        return loadActivity(
+                userseq, false, authentication, request, model);
+    }
 
-Model model) {
 
-// 로그인 확인
+    // 관리자 회원 활동 조회
+    @GetMapping("/user/home")
+    public String userHome(
+            @RequestParam("userseq") long userseq,
+            Authentication authentication,
+            HttpServletRequest request,
+            Model model) {
 
-if (authentication == null
+        // 로그인 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
-|| !authentication.isAuthenticated()
+            return "redirect:/login";
+        }
 
-|| !(authentication.getPrincipal()
+        // 관리자 권한 확인
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
 
-instanceof CustomUserDetails_kth)) {
+        if (!isAdmin) {
+        	 return "redirect:/exception/accessDeny";
+        }
 
-return "redirect:/login";
+        // 회원번호 유효성 확인
+        if (userseq <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
 
-}
+        return loadActivity(
+                userseq, true, authentication, request, model);
+    }
 
-// 로그인 회원 정보
 
-CustomUserDetails_kth principal =
+    // 일반 회원 및 관리자 공통 활동 조회
+    private String loadActivity(
+            long userseq,
+            boolean adminView,
+            Authentication authentication,
+            HttpServletRequest request,
+            Model model) {
 
-(CustomUserDetails_kth) authentication.getPrincipal();
+        // 1. 조회 조건
 
-long userseq = principal.getUserseq();
+        String tab = request.getParameter("tab");
+        String status = request.getParameter("status");
+        String sort = request.getParameter("sort");
+        String searchWord = request.getParameter("searchWord");
 
+        String str_currentShowPageNo =
+                request.getParameter("currentShowPageNo");
 
 
-// 1. 조회 조건
+        // 활동 탭 기본값
+        if (tab == null ||
+                !List.of("recipe", "review", "comment", "scrap")
+                        .contains(tab)) {
 
- 
+            tab = "recipe";
+        }
 
-String tab = request.getParameter("tab");
 
-String status = request.getParameter("status");
+        // 작성한 활동 / 받은 활동 구분
+        String activityType = request.getParameter("activityType");
 
-String sort = request.getParameter("sort");
+        if (!"received".equals(activityType)) {
+            activityType = "written";
+        }
 
-String searchWord = request.getParameter("searchWord");
 
-String str_currentShowPageNo =
+        // 게시 상태 기본값
+        if (status == null ||
+                !List.of("public", "draft", "pending")
+                        .contains(status)) {
 
-request.getParameter("currentShowPageNo");
+            status = "public";
+        }
 
-// 활동 탭 기본값
+        String view_check;
 
-if (tab == null ||
+        switch (status) {
 
-!List.of("recipe", "review", "comment", "scrap")
+            case "draft":
+                view_check = "임시저장";
+                break;
 
-.contains(tab)) {
+            case "pending":
+                view_check = "검수대기";
+                break;
 
-tab = "recipe";
+            default:
+                view_check = "공개";
+        }
 
-}
 
-// 작성한 활동 / 받은 활동 구분
-String activityType = request.getParameter("activityType");
-if (!"received".equals(activityType)) {
-    activityType = "written";
-}
+        // 정렬 기본값
+        if (!"views".equals(sort)) {
+            sort = "latest";
+        }
 
-// 게시 상태 기본값
 
-if (status == null ||
+        // 검색어 기본값
+        if (searchWord == null) {
+            searchWord = "";
+        }
 
-!List.of("public", "draft", "pending")
+        searchWord = searchWord.trim();
 
-.contains(status)) {
 
-status = "public";
+        // 2. 페이징 기본 설정
 
-}
+        int sizePerPage = 5;
+        int blockSize = 5;
+        int currentShowPageNo = 1;
 
-String view_check;
+        try {
 
-switch (status) {
+            if (str_currentShowPageNo != null) {
 
-case "draft":
+                currentShowPageNo =
+                        Integer.parseInt(str_currentShowPageNo);
+            }
 
-view_check = "임시저장";
+        } catch (NumberFormatException e) {
 
-break;
+            currentShowPageNo = 1;
+        }
 
-case "pending":
 
-view_check = "검수대기";
+        // 3. 조회 조건 Map
 
-break;
+        Map<String, Object> paraMap = new HashMap<>();
 
-default:
+        paraMap.put("userseq", userseq);
+        paraMap.put("view_check", view_check);
+        paraMap.put("sort", sort);
+        paraMap.put("searchWord", searchWord);
+        paraMap.put("activityType", activityType);
 
-view_check = "공개";
 
-}
+        // 4. 활동 탭별 전체 데이터 개수 조회
 
-// 정렬 기본값
+        int totalCount = 0;
 
-if (!"views".equals(sort)) {
+        switch (tab) {
 
-sort = "latest";
+            case "recipe":
+                totalCount =
+                        service.getMyRecipeTotalCount(paraMap);
+                break;
 
-}
+            case "review":
+                totalCount =
+                        service.getMyReviewTotalCount(paraMap);
+                break;
 
-// 검색어 기본값
+            case "comment":
+                totalCount =
+                        service.getMyCommentTotalCount(paraMap);
+                break;
+        }
 
-if (searchWord == null) {
 
-searchWord = "";
+        // 전체 페이지 수 계산
+        int totalPage =
+                (int) Math.ceil((double) totalCount / sizePerPage);
 
-}
 
-searchWord = searchWord.trim();
+        // 비정상적인 페이지 번호 방지
+        if (currentShowPageNo < 1) {
+            currentShowPageNo = 1;
+        }
 
- 
+        if (currentShowPageNo > Math.max(1, totalPage)) {
+            currentShowPageNo = Math.max(1, totalPage);
+        }
 
-// 2. 페이징 기본 설정
 
+        // 5. 조회 시작 행 / 마지막 행
 
+        int startRno =
+                ((currentShowPageNo - 1) * sizePerPage) + 1;
 
-int sizePerPage = 5;
+        int endRno =
+                startRno + sizePerPage - 1;
 
-int blockSize = 5;
+        paraMap.put("startRno", startRno);
+        paraMap.put("endRno", endRno);
 
-int currentShowPageNo = 1;
 
-try {
+        // 6. 활동 탭별 목록 조회
 
-if (str_currentShowPageNo != null) {
+        List<Map<String, Object>> myRecipes = List.of();
+        List<Map<String, Object>> myReviews = List.of();
+        List<Map<String, Object>> myComments = List.of();
 
-currentShowPageNo =
+        switch (tab) {
 
-Integer.parseInt(str_currentShowPageNo);
+            case "recipe":
+                myRecipes =
+                        service.getMyRecipes(paraMap);
+                break;
 
-}
+            case "review":
+                myReviews =
+                        service.getMyReviews(paraMap);
+                break;
 
-} catch (NumberFormatException e) {
+            case "comment":
+                myComments =
+                        service.getMyComments(paraMap);
+                break;
+        }
 
-currentShowPageNo = 1;
 
-}
+        // 게시 상태별 레시피 개수 조회
+        Map<String, Object> recipeCounts =
+                service.getMyRecipeCounts(userseq);
 
- 
 
-// 3. 조회 조건 Map
+        // 현재 탭의 작성한 활동 / 받은 활동 건수
+        Map<String, Object> commentCounts =
+                "comment".equals(tab)
+                        ? service.getMyCommentCounts(userseq)
+                        : Map.of();
 
+        Map<String, Object> reviewCounts =
+                "review".equals(tab)
+                        ? service.getMyReviewCounts(userseq)
+                        : Map.of();
 
 
-Map<String, Object> paraMap = new HashMap<>();
+        // 7. 페이지바 시작 / 마지막 번호
 
-paraMap.put("userseq", userseq);
+        int startPage =
+                ((currentShowPageNo - 1) / blockSize)
+                        * blockSize + 1;
 
-paraMap.put("view_check", view_check);
+        int endPage =
+                Math.min(startPage + blockSize - 1, totalPage);
 
-paraMap.put("sort", sort);
 
-paraMap.put("searchWord", searchWord);
-paraMap.put("activityType", activityType);
+        // 8. Model 전달
 
+        // 관리자 조회 모드 및 조회 대상 회원번호
+        model.addAttribute("adminView", adminView);
+        model.addAttribute("targetUserseq", userseq);
 
 
-// 4. 활동 탭별 전체 데이터 개수 조회
+        // 활동 탭별 조회 결과
+        model.addAttribute("myRecipes", myRecipes);
+        model.addAttribute("myReviews", myReviews);
+        model.addAttribute("myComments", myComments);
 
- 
 
-int totalCount = 0;
+        // 게시 상태별 레시피 개수
+        model.addAttribute("recipeCounts", recipeCounts);
 
-switch (tab) {
+        model.addAttribute("activityType", activityType);
+        model.addAttribute("commentCounts", commentCounts);
+        model.addAttribute("reviewCounts", reviewCounts);
 
-case "recipe":
 
-totalCount =
+        // 현재 활동 탭 및 조회 조건
+        model.addAttribute("tab", tab);
+        model.addAttribute("status", status);
+        model.addAttribute("sort", sort);
+        model.addAttribute("searchWord", searchWord);
 
-service.getMyRecipeTotalCount(paraMap);
 
-break;
+        // 페이징 정보
+        model.addAttribute("totalCount", totalCount);
+        model.addAttribute("totalPage", totalPage);
+        model.addAttribute("currentShowPageNo", currentShowPageNo);
+        model.addAttribute("startPage", startPage);
+        model.addAttribute("endPage", endPage);
 
-case "review":
 
-totalCount =
+        
+     // 공통 사이드바 회원 정보
+        if (adminView) {
+            mypageSidebar.setSidebarInfo(userseq, authentication, model);
+        } else {
+            mypageSidebar.setSidebarInfo(authentication, model);
+        }
 
-service.getMyReviewTotalCount(paraMap);
+        return "mypage/kth/myActivity";
+    }
 
-break;
 
-case "comment":
+    // 프로필 사진 등록 및 변경
+    @PostMapping("/mypage/profile/upload")
+    @ResponseBody
+    public ResponseEntity<?> uploadProfile(
+            @RequestParam("profileImage") MultipartFile profileImage,
+            Authentication authentication) {
 
-totalCount =
+        // 로그인 회원 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
-service.getMyCommentTotalCount(paraMap);
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
 
-break;
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
 
-}
+        long userseq = principal.getUserseq();
 
-// 전체 페이지 수 계산
+        try {
 
-int totalPage =
+            String profileFilename =
+                    service.uploadProfile(userseq, profileImage);
 
-(int) Math.ceil((double) totalCount / sizePerPage);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "profileFilename", profileFilename
+            ));
 
-// 비정상적인 페이지 번호 방지
+        } catch (IllegalArgumentException e) {
 
-if (currentShowPageNo < 1) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", e.getMessage()));
 
-currentShowPageNo = 1;
+        } catch (Exception e) {
 
-}
+            return ResponseEntity.internalServerError()
+                    .body(Map.of(
+                            "message", "프로필 사진 저장에 실패했습니다."
+                    ));
+        }
+    }
 
-if (currentShowPageNo > Math.max(1, totalPage)) {
 
-currentShowPageNo = Math.max(1, totalPage);
+    // 기본 프로필로 변경
+    @PostMapping("/mypage/profile/delete")
+    @ResponseBody
+    public ResponseEntity<?> deleteProfile(
+            Authentication authentication) {
 
-}
+        // 로그인 회원 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
- 
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
 
-// 5. 조회 시작 행 / 마지막 행
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
 
- 
+        long userseq = principal.getUserseq();
 
-int startRno =
+        try {
 
-((currentShowPageNo - 1) * sizePerPage) + 1;
+            service.deleteProfile(userseq);
 
-int endRno =
+            return ResponseEntity.ok(
+                    Map.of("success", true));
 
-startRno + sizePerPage - 1;
+        } catch (Exception e) {
 
-paraMap.put("startRno", startRno);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of(
+                            "message", "프로필 사진 삭제에 실패했습니다."
+                    ));
+        }
+    }
 
-paraMap.put("endRno", endRno);
 
- 
+    // 소개글 등록 및 수정
+    @PostMapping("/mypage/summary/update")
+    @ResponseBody
+    public ResponseEntity<?> updateSummary(
+            @RequestParam("summary") String summary,
+            Authentication authentication) {
 
-// 6. 활동 탭별 목록 조회
+        // 로그인 회원 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
- 
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
 
-List<Map<String, Object>> myRecipes = List.of();
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
 
-List<Map<String, Object>> myReviews = List.of();
+        try {
 
-List<Map<String, Object>> myComments = List.of();
+            String savedSummary =
+                    service.updateSummary(
+                            principal.getUserseq(), summary);
 
-switch (tab) {
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "summary", savedSummary
+            ));
 
-case "recipe":
+        } catch (IllegalArgumentException e) {
 
-myRecipes =
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", e.getMessage()));
 
-service.getMyRecipes(paraMap);
+        } catch (Exception e) {
 
-break;
+            return ResponseEntity.internalServerError()
+                    .body(Map.of(
+                            "message", "소개글 저장에 실패했습니다."
+                    ));
+        }
+    }
 
-case "review":
 
-myReviews =
+ // 멤버십 조회
+    @GetMapping("/membership")
+    public String membership(
+            Authentication authentication,
+            Model model) {
 
-service.getMyReviews(paraMap);
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
 
-break;
+            return "redirect:/login";
+        }
 
-case "comment":
+        mypageSidebar.setSidebarInfo(authentication, model);
 
-myComments =
-
-service.getMyComments(paraMap);
-
-break;
-
-}
-
-// 게시 상태별 레시피 개수 조회
-
-Map<String, Object> recipeCounts =
-
-service.getMyRecipeCounts(userseq);
-
-// 현재 탭의 작성한 활동 / 받은 활동 건수
-Map<String, Object> commentCounts = "comment".equals(tab)
-        ? service.getMyCommentCounts(userseq) : Map.of();
-Map<String, Object> reviewCounts = "review".equals(tab)
-        ? service.getMyReviewCounts(userseq) : Map.of();
-
- 
-
-// 7. 페이지바 시작 / 마지막 번호
-
- 
-
-int startPage =
-
-((currentShowPageNo - 1) / blockSize)
-
-* blockSize + 1;
-
-int endPage =
-
-Math.min(startPage + blockSize - 1, totalPage);
-
- 
-
-// 8. Model 전달
-
- 
-
-// 활동 탭별 조회 결과
-
-model.addAttribute("myRecipes", myRecipes);
-
-model.addAttribute("myReviews", myReviews);
-
-model.addAttribute("myComments", myComments);
-
-// 게시 상태별 레시피 개수
-
-model.addAttribute("recipeCounts", recipeCounts);
-model.addAttribute("activityType", activityType);
-model.addAttribute("commentCounts", commentCounts);
-model.addAttribute("reviewCounts", reviewCounts);
-
-// 현재 활동 탭 및 조회 조건
-
-model.addAttribute("tab", tab);
-
-model.addAttribute("status", status);
-
-model.addAttribute("sort", sort);
-
-model.addAttribute("searchWord", searchWord);
-
-// 페이징 정보
-
-model.addAttribute("totalCount", totalCount);
-
-model.addAttribute("totalPage", totalPage);
-
-model.addAttribute("currentShowPageNo", currentShowPageNo);
-
-model.addAttribute("startPage", startPage);
-
-model.addAttribute("endPage", endPage);
-
-// 기존 마이페이지 사이드바 정보
-
-mypageSidebar.setSidebarInfo(authentication, model);
-
-return "mypage/kth/myActivity";
-
-}
-
-// 프로필 사진 등록 및 변경
-
-@PostMapping("/mypage/profile/upload")
-
-@ResponseBody
-
-public ResponseEntity<?> uploadProfile(
-
-@RequestParam("profileImage") MultipartFile profileImage,
-
-Authentication authentication) {
-
-// 로그인 회원 확인
-
-if (authentication == null
-
-|| !authentication.isAuthenticated()
-
-|| !(authentication.getPrincipal()
-
-instanceof CustomUserDetails_kth)) {
-
-return ResponseEntity.status(401)
-
-.body(Map.of("message", "로그인이 필요합니다."));
-
-}
-
-CustomUserDetails_kth principal =
-
-(CustomUserDetails_kth) authentication.getPrincipal();
-
-long userseq = principal.getUserseq();
-
-try {
-
-String profileFilename =
-
-service.uploadProfile(userseq, profileImage);
-
-return ResponseEntity.ok(Map.of(
-
-"success", true,
-
-"profileFilename", profileFilename
-
-));
-
-} catch (IllegalArgumentException e) {
-
-return ResponseEntity.badRequest()
-
-.body(Map.of("message", e.getMessage()));
-
-} catch (Exception e) {
-
-return ResponseEntity.internalServerError()
-
-.body(Map.of(
-
-"message", "프로필 사진 저장에 실패했습니다."
-
-));
-
-}
-
-}
-
-// 기본 프로필로 변경
-
-@PostMapping("/mypage/profile/delete")
-
-@ResponseBody
-
-public ResponseEntity<?> deleteProfile(
-
-Authentication authentication) {
-
-// 로그인 회원 확인
-
-if (authentication == null
-
-|| !authentication.isAuthenticated()
-
-|| !(authentication.getPrincipal()
-
-instanceof CustomUserDetails_kth)) {
-
-return ResponseEntity.status(401)
-
-.body(Map.of("message", "로그인이 필요합니다."));
-
-}
-
-CustomUserDetails_kth principal =
-
-(CustomUserDetails_kth) authentication.getPrincipal();
-
-long userseq = principal.getUserseq();
-
-try {
-
-service.deleteProfile(userseq);
-
-return ResponseEntity.ok(
-
-Map.of("success", true));
-
-} catch (Exception e) {
-
-return ResponseEntity.internalServerError()
-
-.body(Map.of(
-
-"message", "프로필 사진 삭제에 실패했습니다."
-
-));
-
-}
-
-}
-
-// 소개글 등록 및 수정
-
-@PostMapping("/mypage/summary/update")
-
-@ResponseBody
-
-public ResponseEntity<?> updateSummary(
-
-@RequestParam("summary") String summary,
-
-Authentication authentication) {
-
-// 로그인 회원 확인
-
-if (authentication == null
-
-|| !authentication.isAuthenticated()
-
-|| !(authentication.getPrincipal()
-
-instanceof CustomUserDetails_kth)) {
-
-return ResponseEntity.status(401)
-
-.body(Map.of("message", "로그인이 필요합니다."));
-
-}
-
-CustomUserDetails_kth principal =
-
-(CustomUserDetails_kth) authentication.getPrincipal();
-
-try {
-
-String savedSummary =
-
-service.updateSummary(principal.getUserseq(), summary);
-
-return ResponseEntity.ok(Map.of(
-
-"success", true,
-
-"summary", savedSummary
-
-));
-
-} catch (IllegalArgumentException e) {
-
-return ResponseEntity.badRequest()
-
-.body(Map.of("message", e.getMessage()));
-
-} catch (Exception e) {
-
-return ResponseEntity.internalServerError()
-
-.body(Map.of(
-
-"message", "소개글 저장에 실패했습니다."
-
-));
-
-}
-
-}
-
-// 멤버십 조회
-
-@GetMapping("/membership")
-
-public String membership(
-
-Authentication authentication,
-
-Model model) {
-
-// 로그인 여부 확인
-
-if (authentication == null
-
-|| !authentication.isAuthenticated()
-
-|| !(authentication.getPrincipal()
-
-instanceof CustomUserDetails_kth)) {
-
-return "redirect:/login";
-
-}
-
-// 공통 사이드바 회원 정보
-
-mypageSidebar.setSidebarInfo(authentication, model);
-
-return "mypage/kth/membership";
-
-}
+        return "mypage/kth/membership";
+    
+    }
 
 }

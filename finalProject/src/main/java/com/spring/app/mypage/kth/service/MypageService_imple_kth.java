@@ -432,5 +432,12 @@ public class MypageService_imple_kth implements MypageService_kth {
         return dao.getMyReviewCounts(userseq);
     }
 
+    
+   // 회원 프로필 정보 조회
+    @Override
+    public MemberDTO_kth getProfile(long userseq) {
+        return dao.getMemberProfile(userseq);
+    }
+    
 }
 
