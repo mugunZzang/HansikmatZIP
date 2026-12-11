@@ -5,13 +5,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import com.spring.app.member.kth.domain.CustomUserDetails_kth;
-
-import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.spring.app.common.FileManager;
+import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.recipe.km.domain.Cook_orderDTO;
 import com.spring.app.recipe.km.domain.Finished_imageDTO;
 import com.spring.app.recipe.km.domain.IngredientDTO;
@@ -109,13 +107,26 @@ public class RecipeController {
     @GetMapping("recipeEdit")
     public String recipeEdit(
             @RequestParam("recipeseq") Integer recipeseq,
-            Authentication authentication,
+            @AuthenticationPrincipal CustomUserDetails_kth userDetails,
+            HttpServletRequest request,
             Model model) {
-
-        RecipeDTO recipeDto = service.getRecipe(recipeseq);
-
-        model.addAttribute("recipeDto", recipeDto);
-
+    	
+         RecipeDTO recipeDto = service.getRecipe(recipeseq);
+        
+         long userseq = userDetails.getUserseq();
+    
+         if(recipeDto != null && !recipeDto.getFk_userseq().equals(userseq)) { // 다른 사람의 게시글인 경우
+             String message = "다른 사용자의 레피시는 수정이 불가합니다.";
+             String loc = request.getContextPath()+"/";
+                      
+             model.addAttribute("message", message);
+             model.addAttribute("loc", loc);
+             return "msg";
+         }
+         else {
+        	 model.addAttribute("recipeDto", recipeDto);
+         }
+        
         return "km/recipe/recipeRegister";
     }
 
@@ -155,7 +166,7 @@ public class RecipeController {
     		) {
 
 
-        System.out.println("컨트롤러 진입 성공");
+        
 
 
         // 문자열 리스트 가져오기
