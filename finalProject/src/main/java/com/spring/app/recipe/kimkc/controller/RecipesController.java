@@ -217,7 +217,8 @@ public class RecipesController {
 	    if (followerUserseq == followingUserseq) {
 	        return "self";
 	    }
-	    recipesService.followUser(followerUserseq, followingUserseq);
+	    String followerNick = loginUser.getNickname();
+	    recipesService.followUser(followerUserseq, followingUserseq, followerNick);
 	    return "success";
 	}
 
@@ -365,7 +366,9 @@ public class RecipesController {
 	            .comment_content(comment_content.trim())
 	            .build();
 
-	    boolean ok = recipesService.addRecipeComment(dto);
+	    String writerNick = loginuser.getNickname();
+	    
+	    boolean ok = recipesService.addRecipeComment(dto, writerNick);
 	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("fail");
 	}
 
@@ -462,10 +465,10 @@ public class RecipesController {
 			}
 		}
 		
-		
+		String nickname = loginuser.getNickname();
 		
 		// 리뷰 등록하기
-		boolean ok = recipesService.addReview(dto);
+		boolean ok = recipesService.addReview(dto, nickname);
 	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
 		
 	}
@@ -566,6 +569,7 @@ public class RecipesController {
 		Map<String, String> paraMap = new HashMap<>();
 		paraMap.put("reviewseq", reviewseq);
 		paraMap.put("review_reply_content", review_reply_content);
+		paraMap.put("writerNick", loginuser.getNickname());
 		
 		// 리뷰 답글 작성하기
 		boolean ok = recipesService.addReviewReply(paraMap);

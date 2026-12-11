@@ -1607,7 +1607,7 @@
 					         class="carousel-item" th:classappend="${iter.first} ? 'active' : ''">
 					        
 					        <!-- 원본 이미지: 로드 실패 시 d-none으로 숨기고, 바로 아래 대체 박스의 d-none을 제거 -->
-					        <img th:src="@{'/recipeimage/' + ${img.rcp_stored_file_name}}"
+					        <img th:src="@{'/rcpfinishedimage/' + ${img.rcp_stored_file_name}}"
 					             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
 					             class="d-block w-100 object-fit-cover zoomable-img"
 					             style="height: 400px;"
