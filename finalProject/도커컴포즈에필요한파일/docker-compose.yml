@@ -14,8 +14,8 @@ services:
       KAKAO_CLIENT_ID: "${KAKAO_CLIENT_ID:?시스템 환경변수 KAKAO_CLIENT_ID를 설정하세요.}"
       KAKAO_CLIENT_SECRET: "${KAKAO_CLIENT_SECRET:?시스템 환경변수 KAKAO_CLIENT_SECRET을 설정하세요.}"
       KAKAO_REDIRECT_URI: "${KAKAO_REDIRECT_URI:?시스템 환경변수 KAKAO_REDIRECT_URI를 설정하세요.}"
-      STORE_ID: "${STORE-ID:?시스템 환경변수 STORE-ID를 설정하세요.}"
-      CHANNEL_KEY: "${CHANNEL-KEY:?시스템 환경변수 CHANNEL-KEY를 설정하세요.}"
+      STORE_ID: "${STORE_ID:?시스템 환경변수 STORE-ID를 설정하세요.}"
+      CHANNEL_KEY: "${CHANNEL_KEY:?시스템 환경변수 CHANNEL-KEY를 설정하세요.}"
       API_SECRET: "${API_SECRET:?시스템 환경변수 API_SECRET를 설정하세요.}"
 
     volumes:
